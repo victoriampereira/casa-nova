@@ -974,7 +974,7 @@ function renderAptos(){
   $("aptCount").textContent = ativos.length;
   document.querySelectorAll("[data-hometab]").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.hometab===homeTab)));
   const isA = homeTab === "aptos";
-  $("rooms").hidden = isA; $("aptos").hidden = !isA; $("summary").hidden = isA; $("status").hidden = isA;
+  $("rooms").hidden = true; $("aptos").hidden = true; $("summary").hidden = false; $("status").hidden = false;
   if (!isA) return;
   const counts = Object.fromEntries(STATUS.map(([k])=>[k, apts.filter(a=>a.status===k).length]));
   const fl = [["ativos","Todos"], ...STATUS.filter(([k])=>counts[k]).map(([k,l])=>[k,`${l} · ${counts[k]}`])];
