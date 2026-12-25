@@ -99,7 +99,7 @@ form.add input:focus,form.add select:focus{outline:none;background:var(--accent-
 .group h3{margin:0 0 4px;font-size:.72rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:600}
 ul.items{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 li.item{border-bottom:1px solid var(--line)}
-.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto 34px;gap:12px;align-items:center;padding:14px 2px}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 2px}
 .plus{all:unset;cursor:pointer;width:30px;height:30px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;
   color:var(--accent);font-size:1.15rem;line-height:1;transition:background .2s,transform .2s}
 .plus:hover{background:var(--accent-soft)}
@@ -262,6 +262,24 @@ form.aptedit .acts2{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 }
 @media (min-width:1600px){ ul.items{grid-template-columns:repeat(3,minmax(0,1fr))} }
 
+[hidden]{display:none!important}
+/* Página única por cômodo */
+.allrooms{display:flex;flex-direction:column;gap:40px}
+.rsec{display:flex;flex-direction:column;gap:14px}
+.rhead{display:flex;align-items:center;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.rhead svg{width:34px;height:34px;stroke:var(--ink);fill:none;stroke-width:1.3;flex:none}
+.rhead h2{font-size:1.7rem;flex:1;min-width:0}
+.rhead .rmeta{display:flex;flex-direction:column;align-items:flex-end;font-size:.8rem;color:var(--muted);text-align:right}
+.rhead .rmeta b{color:var(--ink);font-weight:600}
+form.radd{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:8px}
+form.radd input{border:0;background:transparent;padding:10px 8px;min-width:0;font-size:16px}
+form.radd input:focus{outline:none;background:var(--accent-soft);border-radius:3px}
+form.radd .addess{grid-column:1/-1;padding:2px 8px 4px}
+form.pform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+form.pform input{border:1px solid var(--line);background:var(--surface);border-radius:3px;padding:10px;min-width:0;font-size:16px}
+.price{cursor:pointer}
+@media (max-width:460px){ form.radd{grid-template-columns:minmax(0,1fr) auto} form.radd input[name="name"]{grid-column:1/-1} }
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -292,11 +310,18 @@ form.aptedit .acts2{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
         </div>
         <div class="summary" id="summary"></div>
       </div>
-      <div class="hometabs" role="tablist" id="hometabs">
+      <div class="hometabs" role="tablist" id="hometabs" hidden>
         <button type="button" role="tab" data-hometab="comodos" aria-selected="true">Cômodos</button>
         <button type="button" role="tab" data-hometab="aptos" aria-selected="false">Apartamentos · <span id="aptCount" class="num">0</span></button>
       </div>
-      <div class="rooms" id="rooms"></div>
+      <div class="filters" id="hfilters">
+        <button class="chip" type="button" data-hf="all" aria-pressed="true">Tudo</button>
+        <button class="chip" type="button" data-hf="essencial" aria-pressed="false">Essenciais</button>
+        <button class="chip" type="button" data-hf="depois" aria-pressed="false">Pode esperar</button>
+        <button class="chip" type="button" data-hf="pendente" aria-pressed="false">Falta comprar</button>
+      </div>
+      <div id="lists" class="allrooms"></div>
+      <div class="rooms" id="rooms" hidden></div>
       <div class="apane" id="aptos" hidden>
         <form class="aptadd" id="aptAdd" autocomplete="off">
           <input id="aptLink" type="url" inputmode="url" placeholder="Cole o link do anúncio (ZAP, Viva Real, OLX…)" aria-label="Link do anúncio">
@@ -306,7 +331,7 @@ form.aptedit .acts2{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
         <div class="aptlist" id="aptList"></div>
       </div>
       <p class="note" id="status">Carregando sua lista…</p>
-      <div class="foot"><span><span id="who"></span> · versão 18</span><button class="lnk muted" type="button" id="btnLogout">Sair</button></div>
+      <div class="foot"><span><span id="who"></span> · versão 19</span><button class="lnk muted" type="button" id="btnLogout">Sair</button></div>
     </div>
   </section>
 
@@ -332,7 +357,7 @@ form.aptedit .acts2{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
       </div>
       <nav class="roomnav" id="roomnav" aria-label="Cômodos"></nav>
      </aside>
-      <div id="lists" style="display:flex;flex-direction:column;gap:26px;min-width:0"></div>
+      <div id="listsOld" hidden></div>
     </div>
   </section>
 </div>
@@ -379,19 +404,44 @@ function renderHome(){
       <div class="bar"><i class="${free < 0 ? "over-bar" : ""}" style="width:${pct}%"></i></div>
     </div>
     <div class="stats">
-      <div><strong class="num">${s.reg}/${s.count}</strong><span>itens cadastrados</span></div>
+      <div><strong class="num">${s.done}/${s.count}</strong><span>itens comprados</span></div>
       <div><strong class="num">${fmt(s.total)}</strong><span>previsto nos itens</span></div>
       <div><strong class="num ${free < 0 ? "over" : ""}">${fmt(Math.abs(free))}</strong><span class="${free < 0 ? "over" : ""}">${free < 0 ? "acima do orçamento" : "ainda livre"}</span></div>
       <div><strong class="num">${fmt(s.spent)}</strong><span>já gasto</span></div>
     </div>`;
+  renderRooms();
   $("rooms").innerHTML = ROOMS.map(r=>{
     const st = stats(items.filter(i=>i.room===r.id));
-    const pct = st.count ? Math.round(st.reg/st.count*100) : 0;
+    const pct = st.count ? Math.round(st.done/st.count*100) : 0;
     return `<button class="room" type="button" data-room="${r.id}">
       ${r.icon}
       <span class="name">${r.name}</span>
       <span class="meta"><span class="num">${st.reg} de ${st.count} cadastrados · ${fmt(st.total)}</span>
       <span class="bar"><i style="width:${pct}%"></i></span></span></button>`;
+  }).join("");
+}
+
+let hfilter = "all";
+function renderRooms(){
+  document.querySelectorAll("[data-hf]").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.hf===hfilter)));
+  const pass = i => hfilter==="all" || (hfilter==="pendente" ? !i.done : hfilter==="essencial" ? i.priority==="essencial" : i.priority!=="essencial");
+  const sortFn = (a,b)=> (a.done?1:0)-(b.done?1:0) || (a.priority==="essencial"?0:1)-(b.priority==="essencial"?0:1) || (a.createdAt||0)-(b.createdAt||0);
+  $("lists").innerHTML = ROOMS.map(r=>{
+    const all = items.filter(i=>i.room===r.id), st = stats(all);
+    const shown = all.filter(pass).sort(sortFn);
+    return `<section class="rsec" id="sec-${r.id}">
+      <div class="rhead">${r.icon}<h2>${r.name}</h2>
+        <div class="rmeta"><span><b class="num">${st.done} de ${st.count}</b> comprados</span><span class="num">${fmt(st.total)}</span></div></div>
+      <div class="bar"><i style="width:${st.count ? st.done/st.count*100 : 0}%"></i></div>
+      <form class="radd" data-addroom="${r.id}" autocomplete="off">
+        <input name="name" placeholder="Adicionar item em ${r.name}…" aria-label="Nome do item" maxlength="80">
+        <input name="price" inputmode="decimal" class="num" placeholder="R$ 0,00" aria-label="Valor">
+        <button class="btn" type="submit">Adicionar</button>
+        <button type="button" class="switch addess" role="switch" aria-checked="true" data-addess><span class="knob"></span>Essencial</button>
+      </form>
+      ${shown.length ? `<ul class="items">${shown.map(itemRow).join("")}</ul>`
+        : `<p class="empty-state">${all.length ? "Nada aqui com esse filtro." : "Nenhum item ainda."}</p>`}
+    </section>`;
   }).join("");
 }
 
@@ -507,11 +557,10 @@ function shopPanel(i){
       <input id="rn-${i.id}" name="name" value="${esc(i.name)}" maxlength="80" aria-label="Nome do item" placeholder="Nome do item">
       <button class="btn ghost" type="submit">Renomear</button>
     </form>
-    <form class="optform" data-optform="${i.id}" autocomplete="off">
-      <input id="o-link-${i.id}" name="link" type="url" inputmode="url" placeholder="Cole o link ou a mensagem de Compartilhar" aria-label="Link do produto">
-      <button class="btn" type="submit">Adicionar</button>
+    <form class="pform" data-priceform="${i.id}" autocomplete="off">
+      <input id="pv-${i.id}" name="price" inputmode="decimal" class="num" value="${i.price!=null?String(i.price).replace(".",","):""}" placeholder="Valor (R$ 0,00)" aria-label="Valor do item">
+      <button class="btn" type="submit">Salvar valor</button>
     </form>
-    <p class="note" style="margin:0">Na Shopee e no Mercado Livre, use o botão <b>Compartilhar → Copiar</b> e cole aqui: o nome e o preço vêm junto. Depois cole ou toque na foto para adicioná-la.</p>
     <div class="shopfoot">
       <button type="button" class="switch" role="switch" aria-checked="${ess}" data-essencial="${i.id}"><span class="knob"></span>Essencial</button>
       <button type="button" class="lnk muted" data-del="${i.id}">Remover item</button>
@@ -531,9 +580,7 @@ function optCard(i,o){
       <span class="src">${esc(o.store)}${o.brand?` · <span class="brand">${esc(o.brand)}</span>`:""}</span>
       <span class="ttl">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener" title="${esc(o.fullTitle||o.title||"")}">${esc(o.title && o.title!=="Produto" ? o.title : "Ver produto na " + o.store + " ↗")}</a>` : esc(o.title||"Produto")}</span>
       ${o.price!=null ? `<span class="pr num">${fmt(o.price)}</span>${o.priceNote?`<span class="pnote">${esc(o.priceNote)}</span>`:""}`
-        : enriching.has(o.id) ? `<span class="pnote">Buscando foto e preço…</span>`
-        : o.pending ? `<span class="pnote">Foto e preço chegam em até 1 hora · <button type="button" class="lnk" data-optedit="${o.id}">pôr preço agora</button></span>`
-        : `<span class="pnote">${NO_AUTO.test(o.link||"") ? "Essa loja não informa o preço. " : ""}<button type="button" class="lnk" data-optedit="${o.id}">Adicionar preço</button>${assets && !o.photo ? " · toque no quadro para pôr a foto" : ""}</span>`}
+        : `<span class="pnote"><button type="button" class="lnk" data-optedit="${o.id}">Adicionar preço</button></span>`}
     </div>
     ${editing ? `<form class="optedit" data-opteditform="${o.id}" autocomplete="off">
       <label class="full">Nome<input id="oe-t-${o.id}" name="title" value="${esc(o.title)}"></label>
@@ -543,7 +590,6 @@ function optCard(i,o){
     </form>` : ""}
     <div class="acts">${chosen ? `<span class="pick">✓ Escolhido</span>` : `<button type="button" class="lnk" data-choose="${o.id}">Escolher este</button>`}
       ${editing ? "" : `<button type="button" class="lnk muted" data-optedit="${o.id}">Editar</button>`}
-      ${(!o.photo || o.price==null) && !enriching.has(o.id) ? `<button type="button" class="lnk muted" data-enrich="${o.id}">Buscar dados</button>` : ""}
       <button type="button" class="lnk muted" data-optdel="${o.id}">Remover</button></div>
   </li>`;
 }
@@ -561,15 +607,14 @@ function itemRow(i){
         <span class="t">${esc(i.name)}</span>
         ${sub ? `<span class="s">${sub}</span>` : ""}
       </button>
-      <span class="price num ${i.price==null?"empty":""}">${fmt(i.price)}</span>
-      <button type="button" class="plus" data-shop="${i.id}" aria-expanded="${shop}" aria-label="Adicionar produto para ${esc(i.name)}">+</button>
+      <span class="price num ${i.price==null?"empty":""}" data-edit="${i.id}" title="Editar valor">${i.price==null ? "Pôr valor" : fmt(i.price)}</span>
     </div>
     ${shop ? shopPanel(i) : ""}
     ${nOpts ? `<ul class="opts">${i.options.map(o=>optCard(i,o)).join("")}</ul>` : ""}
   </li>`;
 }
 
-function renderDetail(){
+function renderDetail(){ renderHome(); return;
   const r = ROOMS.find(x=>x.id===current); if(!r) return;
   const all = items.filter(i=>i.room===r.id);
   const st = stats(all);
@@ -596,9 +641,9 @@ function render(){
   const signedIn = !!session;
   $("auth").hidden = signedIn;
   if (!signedIn){ $("home").hidden = true; $("detail").hidden = true; return; }
-  const inDetail = !!current;
-  $("home").hidden = inDetail; $("detail").hidden = !inDetail;
-  inDetail ? renderDetail() : renderHome();
+  current = null; homeTab = "comodos";
+  $("home").hidden = false; $("detail").hidden = true;
+  renderHome();
 }
 
 function go(roomId){
@@ -702,7 +747,28 @@ $("lists").addEventListener("change", async e=>{
   }catch(err){ $("status").textContent = "Não foi possível enviar a foto. Tente uma imagem menor (até 20 MB)."; console.error(err); th && (th.style.opacity = ""); }
 });
 
+$("hfilters").addEventListener("click", e=>{ const c=e.target.closest("[data-hf]"); if(!c) return; hfilter=c.dataset.hf; renderRooms(); });
+$("lists").addEventListener("click", e=>{
+  const sw = e.target.closest("[data-addess]"); if (sw){ sw.setAttribute("aria-checked", String(sw.getAttribute("aria-checked")!=="true")); }
+});
 $("lists").addEventListener("submit", e=>{
+  const af = e.target.closest("[data-addroom]");
+  if (af){ e.preventDefault();
+    const fd = new FormData(af), name = String(fd.get("name")||"").trim(); if(!name){ af.querySelector("input").focus(); return; }
+    const ess = af.querySelector("[data-addess]").getAttribute("aria-checked") === "true";
+    const data = {room:af.dataset.addroom, name, price:parsePrice(fd.get("price")), priority: ess ? "essencial" : "depois", note:"", link:"", done:false, createdAt:Date.now()};
+    const room = af.dataset.addroom;
+    write(()=>col.add(data), ()=>{}).then(()=>{ const f=document.querySelector(`[data-addroom="${room}"] input[name="name"]`); f && f.focus(); });
+    return; }
+  const pf = e.target.closest("[data-priceform]");
+  if (pf){ e.preventDefault();
+    const id = pf.dataset.priceform, price = parsePrice(new FormData(pf).get("price"));
+    const it = items.find(i=>i.id===id); if(!it) return;
+    openShop = null;
+    if (it.chosenId && (it.options||[]).some(o=>o.id===it.chosenId))
+      setOptions(id, s=>{ const o=s.options.find(x=>x.id===s.chosenId); if(o) o.price = price; s.price = price; return s; });
+    else write(()=>col.doc(id).update({price}), ()=>{ it.price = price; });
+    return; }
   const rf = e.target.closest("[data-renameform]");
   if (rf){ e.preventDefault();
     const id = rf.dataset.renameform, name = String(new FormData(rf).get("name")||"").trim();
@@ -795,7 +861,7 @@ async function enrich(itemId, optId, manual){
       if (typeof info.price === "number" && info.price > 0){ x.price = info.price; x.priceNote = seen; x.pending = false; if (s.chosenId===optId) s.price = x.price; }
     } return s; });
 }
-function autoFill(){
+function autoFill(){ return;
   for (const it of items) for (const o of (it.options||[])){
     if (!o.photo && KNOWN[o.id] && !triedEnrich.has("k"+o.id)){ triedEnrich.add("k"+o.id);
       setOptions(it.id, s=>{ const x=s.options.find(y=>y.id===o.id); if(x && !x.photo) x.photo = KNOWN[o.id]; return s; }); continue; }
@@ -818,7 +884,7 @@ async function reload(){
   const st = await sb.from("settings").select("budget").maybeSingle();
   if (!st.error && st.data && st.data.budget != null) budget = Number(st.data.budget);
   if (!items.length && await importSeed()) return reload();
-  $("status").textContent = "Toque em um cômodo para ver e editar a lista.";
+  $("status").textContent = "";
   render();
   autoFill();
 }
@@ -1013,8 +1079,7 @@ $("btnLogout").addEventListener("click", async ()=>{ await sb.auth.signOut(); se
 
 /* ---------- boot ---------- */
 const start = location.hash.slice(1);
-current = ROOMS.some(r=>r.id===start) ? start : null;
-if (start === "apartamentos") homeTab = "aptos";
+current = null; homeTab = "comodos";
 sb.auth.onAuthStateChange((_ev, s)=>{ setSession(s); });
 sb.auth.getSession().then(({data})=>{ setSession(data.session); if (!data.session) render(); });
 document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) reloadSoon(); });
